@@ -1,6 +1,7 @@
 const {default:catalog}=await import('./catalog.js'+new URL(import.meta.url).search)
 
 const {paint}=await import('./skin.js'+new URL(import.meta.url).search)
+const {showBook,leaveBook,backToBook}=await import('./achievements.js'+new URL(import.meta.url).search)
 const api = 'https://silentpeak-stats.alkatrazzzzajr.workers.dev'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
@@ -81,7 +82,7 @@ function playerView(p){
     }).join('')}</div>
     <div id="milestone" role="status"></div>
     </section>
-    ${events.length?`<section class="recent"><h3>Последние достижения</h3><ul>${events.map(a=>`<li>${pretty(a.title)}${dateLine(a.at,true)}</li>`).join('')}</ul></section>`:''}
+    ${events.length?`<section class="recent"><div class="section-title"><h3>Последние достижения</h3><a href="${playerLink(p)}/achievements">Все ${icon('arrow')}</a></div><ul>${events.map(a=>`<li>${pretty(a.title)}${dateLine(a.at,true)}</li>`).join('')}</ul></section>`:''}
   </div>`
 }
 function activatePlayer(p,selected){
@@ -320,24 +321,16 @@ function openSearch(content){
     else (results[i-1]||field).focus()
   }
 }
-let hideNotice
-$('#share').onclick=async()=>{
-  const output=$('#copied')
-  try{await navigator.clipboard.writeText(location.href);output.textContent='Ссылка скопирована'}
-  catch{output.textContent=location.href}
-  output.hidden=false
-  clearTimeout(hideNotice)
-  hideNotice=setTimeout(()=>output.hidden=true,3200)
-}
-
 function showDialog(route){
   const [type,key,part]=route.split('/')
   const heading=$('#modal-heading'), content=$('.modal-content')
   const guide=catalog.guide.find(([id])=>id===key)
   const offset=view===route?content.scrollTop:0
-  if(view!==route)$('#copied').hidden=true
   dialog.classList.toggle('player-modal',type==='player')
-  $('#share').hidden=type==='find'
+  const tabs=$('#profile-tabs'), isBook=type==='player'&&part==='achievements'
+  tabs.hidden=true
+  dialog.classList.toggle('book-modal',isBook)
+  if(!isBook)leaveBook()
   if(type==='update'&&key){
     const n=articles.find(a=>a.id===key)
     heading.textContent=n?.title||'Обновления'
@@ -351,6 +344,19 @@ function showDialog(route){
   }else if(type==='player'&&key){
     const p=data?.players.find(p=>p.name===key)
     heading.textContent=p?.name||'Прогресс игрока'
+    if(p){
+      const inBook=Boolean(p.book&&data.atlas?.length)
+      tabs.hidden=false
+      const base=playerLink(p)
+      const html=`<a href="${base}" ${!isBook?'aria-current="page"':''}>Обзор</a><a href="${base}/achievements" ${isBook?'aria-current="page"':''}>${item('trophy')}Достижения${inBook?' <span>'+number(p.tasks)+' / '+number(data.atlas.length)+'</span>':''}</a>`
+      if(tabs.dataset.html!==html){tabs.dataset.html=html;tabs.innerHTML=html}
+      if(isBook){
+        showBook(content,p,data.atlas,{escape,pretty,normalize,number,icon,dateLine,item})
+        view=route
+        if(!dialog.open){lastLink=document.activeElement;dialog.showModal()}
+        return true
+      }
+    }
     const selected=view===route?$('.goals [aria-pressed=true]')?.dataset.goal:null
     const focused=view===route?document.activeElement?.dataset.goal:null
     content.innerHTML=p?playerView(p):
@@ -439,7 +445,7 @@ document.addEventListener('click',e=>{
   }
 })
 $('#close').onclick=close
-dialog.oncancel=e=>{e.preventDefault();close()}
+dialog.oncancel=e=>{e.preventDefault();if(!backToBook())close()}
 dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}}
 window.addEventListener('hashchange',route)
 const links=$$('nav a')
@@ -459,6 +465,12 @@ async function get(path){
   return res.json()
 }
 function repaint(next){
+  for(const p of next.players){
+    if(p.book&&next.atlas){
+      if(!Object.hasOwn(p,'tabCount'))p.tabCount=p.tasks
+      p.tasks=Object.values(p.book).filter(v=>typeof v==='number').length
+    }
+  }
   const changed=JSON.stringify(data?.mods)!==JSON.stringify(next.mods)||JSON.stringify(data?.packs)!==JSON.stringify(next.packs)
   data=next
   renderStatus()

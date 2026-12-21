@@ -9,7 +9,6 @@ const text = v=>safe(v).replace(/(^|[\s(«])(в|во|к|с|у|за|по|о|от|
 let icons={
   user:'M15 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M4 20v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1',
   rotate:'M4 4v6h6M4 10a8 8 0 1 1 .8 6',
-  link:'M10 14c2 2 4 2 6 0l4-4a4.25 4.25 0 0 0-6-6l-2 2M14 10c-2-2-4-2-6 0l-4 4a4.25 4.25 0 0 0 6 6l2-2',
   plus:'M4 12h16M12 4v16',
   change:'M4 8h16l-4-4m4 12H4l4 4',
   wrench:'M21 7a6 6 0 0 1-8 7l-6 6a2.5 2.5 0 0 1-3.5-3.5l6-6A6 6 0 0 1 17 3l-4 4 4 4z',
@@ -35,6 +34,6 @@ const pages=guide.map(({id,parts},i)=>`<template id="guide-${id}"><div class="en
 const data={news,...catalog,descriptions,guide:guide.map(({id,title})=>[id,title])}
 for (const id of [...catalog.server,...catalog.client].map(a=>a[0]).concat(catalog.packs))if(!descriptions[id])throw Error(id)
 const html=read('index.html').replace('@icons',sprite).replace('@chapters',cards).replace('@pages',pages).replace(/@i-(\w+)/g,(_,s)=>svg(s))
-const stamp=createHash('sha256').update(readFileSync('docs/app.js','utf8').replaceAll('\r','')).update(readFileSync('docs/style.css','utf8').replaceAll('\r','')).update(readFileSync('docs/skin.js','utf8').replaceAll('\r','')).update(JSON.stringify(data)).digest('hex').slice(0,12)
+const stamp=createHash('sha256').update(readFileSync('docs/app.js','utf8').replaceAll('\r','')).update(readFileSync('docs/style.css','utf8').replaceAll('\r','')).update(readFileSync('docs/skin.js','utf8').replaceAll('\r','')).update(readFileSync('docs/achievements.js','utf8').replaceAll('\r','')).update(readFileSync('docs/goals.json','utf8').replaceAll('\r','')).update(JSON.stringify(data)).digest('hex').slice(0,12)
 writeFileSync('docs/index.html',html.replace('style.css"','style.css?v='+stamp+'"').replace('app.js"','app.js?v='+stamp+'"'))
 writeFileSync('docs/catalog.js','export default '+JSON.stringify(data)+'\n')
