@@ -169,6 +169,26 @@
       "trinkets_updated",
       "Trinkets Updated",
       "4.3.1+26.4"
+    ],
+    [
+      "bosses",
+      "Bosses",
+      "1.0.0"
+    ],
+    [
+      "mns",
+      "MoogsNetherStructures",
+      "3.2.2"
+    ],
+    [
+      "moogs_structures",
+      "Moog's Structure Lib",
+      "4.1.1+fabric"
+    ],
+    [
+      "silentpeak_moogmas",
+      "SilentPeak Moogmas",
+      "1.0.0"
     ]
   ],
   "client": [
@@ -411,6 +431,16 @@
       "xaeroworldmap",
       "Xaero's World Map",
       "1.47.5"
+    ],
+    [
+      "bosses",
+      "Bosses",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_bosses_ru",
+      "SilentPeak Bosses RU",
+      "1.0.0"
     ]
   ],
   "packs": [
@@ -428,6 +458,7 @@
     "zzz_SilentPeak-Loot.zip",
     "zzz_SilentPeak-Overworld.zip",
     "zzz_SilentPeak-Templates.zip",
-    "zzzz_SilentPeak-Bosses.zip"
+    "zzzz_SilentPeak-Bosses.zip",
+    "zzzzz_SilentPeak-Season.zip"
   ]
 }
