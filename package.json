@@ -1,0 +1,15 @@
+{
+  "name": "silentpeak-site",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "python -m http.server 4181 --bind 127.0.0.1 --directory docs",
+    "e2e": "playwright test -c e2e",
+    "e2e:update": "npm run e2e -- --update-snapshots",
+    "predeploy": "npm run build && npm run e2e",
+    "deploy": "git diff --exit-code HEAD -- docs && git push origin main"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}

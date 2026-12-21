@@ -1,0 +1,293 @@
+{
+  "server": [
+    [
+      "chunky",
+      "Chunky",
+      "1.5.123"
+    ],
+    [
+      "easyauth",
+      "Easy Authentication Mod",
+      "3.5.3"
+    ],
+    [
+      "endrem",
+      "End Remastered",
+      "6.2.2+sp.26.4.1"
+    ],
+    [
+      "eviction_notice",
+      "Eviction Notice",
+      "1.3.1+26.4"
+    ],
+    [
+      "fabric-api",
+      "Fabric API",
+      "0.170.0+26.4.1"
+    ],
+    [
+      "lithium",
+      "Lithium",
+      "0.27.1+mc26.4"
+    ],
+    [
+      "polydecorations",
+      "PolyDecorations",
+      "0.14.1+26.4.1"
+    ],
+    [
+      "polymer-bundled",
+      "Polymer",
+      "0.19.1+26.4.1"
+    ],
+    [
+      "quickleafdecay",
+      "Quick Leaf Decay",
+      "1.1.1"
+    ],
+    [
+      "silentpeak_arrival",
+      "SilentPeak Arrival",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_generation",
+      "SilentPeak Generation",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_market",
+      "SilentPeak Market",
+      "1.0.0"
+    ],
+    [
+      "peak_registration",
+      "SilentPeak Registration",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_tab",
+      "SilentPeak Player List",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_vanilla",
+      "SilentPeak Vanilla",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_wardrobe",
+      "SilentPeak Wardrobe",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_worldgen",
+      "SilentPeak Worldgen",
+      "1.0.0"
+    ],
+    [
+      "skinrestorer",
+      "SkinRestorer",
+      "2.11.1+26.4-fabric"
+    ],
+    [
+      "styledchat",
+      "Styled Chat",
+      "2.15.0+26.4"
+    ],
+    [
+      "styledplayerlist",
+      "Styled Player List",
+      "3.14.0+26.4"
+    ],
+    [
+      "tlc",
+      "The Lost Castle",
+      "2.1.1+sp.26.4.1"
+    ],
+    [
+      "villagerconfig",
+      "VillagerConfig",
+      "4.6.0"
+    ],
+    [
+      "silentpeak_stats",
+      "SilentPeak Stats",
+      "1.0.0"
+    ]
+  ],
+  "client": [
+    [
+      "advancements_fullscreen",
+      "Advancements Fullscreen",
+      "2.0.1"
+    ],
+    [
+      "advancements_search",
+      "Advancements Search",
+      "1.3.1"
+    ],
+    [
+      "appleskin",
+      "AppleSkin",
+      "3.0.10+mc26.4"
+    ],
+    [
+      "bobby",
+      "Bobby",
+      "5.2.18+mc26.4"
+    ],
+    [
+      "chat_heads",
+      "Chat Heads",
+      "1.3.5"
+    ],
+    [
+      "cloth-config",
+      "Cloth Config v26.4",
+      "26.4.173"
+    ],
+    [
+      "cwb",
+      "Cubes Without Borders",
+      "5.0.1+26.3"
+    ],
+    [
+      "dynamic_fps",
+      "Dynamic FPS",
+      "3.11.11"
+    ],
+    [
+      "entity_model_features",
+      "Entity Model Features",
+      "3.3.16"
+    ],
+    [
+      "entity_texture_features",
+      "Entity Texture Features",
+      "7.2.10"
+    ],
+    [
+      "entityculling",
+      "EntityCulling",
+      "1.12.3"
+    ],
+    [
+      "fabric-api",
+      "Fabric API",
+      "0.170.0+26.4.1"
+    ],
+    [
+      "fabric-language-kotlin",
+      "Fabric Language Kotlin",
+      "1.14.4+kotlin.2.5.0"
+    ],
+    [
+      "fallingleaves",
+      "Falling Leaves",
+      "2.0.9"
+    ],
+    [
+      "ferritecore",
+      "FerriteCore",
+      "9.0.0"
+    ],
+    [
+      "immediatelyfast",
+      "ImmediatelyFast",
+      "1.18.0+26.4"
+    ],
+    [
+      "iris",
+      "Iris",
+      "1.12.5+mc26.4.1"
+    ],
+    [
+      "lithium",
+      "Lithium",
+      "0.27.1+mc26.4"
+    ],
+    [
+      "modmenu",
+      "Mod Menu",
+      "22.0.0-rc.3"
+    ],
+    [
+      "notenoughanimations",
+      "NotEnoughAnimations",
+      "1.12.8"
+    ],
+    [
+      "particlerain",
+      "Particle Rain",
+      "4.0.5"
+    ],
+    [
+      "placeholder-api",
+      "Placeholder API",
+      "3.3.0+26.4"
+    ],
+    [
+      "scope",
+      "Scope",
+      "3.2.1+26.4.1"
+    ],
+    [
+      "shulkerboxtooltip",
+      "Shulker Box Tooltip",
+      "5.4.4+26.4"
+    ],
+    [
+      "silentpeak_flight_view",
+      "SilentPeak Flight View",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_links",
+      "SilentPeak Advancement Links",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_fire",
+      "SilentPeak Low Fire",
+      "1.0.0"
+    ],
+    [
+      "skinlayers3d",
+      "3d-Skin-Layers",
+      "1.12.0"
+    ],
+    [
+      "smoothscroll",
+      "Smooth Scrolling",
+      "3.1.2"
+    ],
+    [
+      "sodium-extra",
+      "Sodium Extra",
+      "0.9.10+mc26.4.1"
+    ],
+    [
+      "sodium",
+      "Sodium",
+      "0.9.4+mc26.4"
+    ]
+  ],
+  "packs": [
+    "BACAP-1.22.zip",
+    "Dungeons and Taverns v6.2.0.zip",
+    "Geophilic-SP-26.4.1.zip",
+    "MobCaptains-SP-26.4.1.zip",
+    "Nullscape_2.0.1+26.4.zip",
+    "SilentPeak-Chat.zip",
+    "Structory_v1.3.18+26.4.zip",
+    "Villages Revamped 26.4.zip",
+    "t_and_t-datapack-26.3.zip",
+    "zz_SilentPeak-Villages.zip",
+    "zz_SilentPeak.zip",
+    "zzz_SilentPeak-Loot.zip",
+    "zzz_SilentPeak-Overworld.zip",
+    "zzz_SilentPeak-Templates.zip",
+    "zzzz_SilentPeak-Bosses.zip"
+  ]
+}
