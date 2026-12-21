@@ -2,15 +2,28 @@ import {test, expect, check} from './fixtures'
 import {readFileSync} from 'node:fs'
 
 const catalog=JSON.parse(readFileSync('source/catalog.json','utf8'))
-const base={name:'Example_1',tasks:35,online:true,minutes:165,mined:1405,kills:42,deaths:3,trades:0,distance:1267,diamonds:1,milestones:['iron','diamond']}
+const lastLogin=Date.parse('2026-12-21T14:12:00Z')
+const base={lastLogin,skin:{model:'wide',png:''},earned:{iron:lastLogin+30000,diamond:lastLogin+90000},
+  recent:[{title:'Алмазы!',at:lastLogin+90000},{title:'Куй железо',at:lastLogin+30000}],name:'Example_1',tasks:35,online:true,minutes:165,mined:1405,kills:42,deaths:3,trades:0,distance:1267,diamonds:1,milestones:['iron','diamond']}
 const world={day:12,test:true,online:1,max:20,at:Date.parse('2026-12-21T15:44:48Z'),
-  players:[base,{...base,name:'Example_2',online:false,minutes:1128,tasks:12}],
+  players:[base,{...base,lastLogin:lastLogin-86400000,name:'Example_2',online:false,minutes:1128,tasks:12}],
   mods:catalog.server.map(([id,,v])=>[id,v]),packs:catalog.packs}
 
 const latest={id:'council',ts:world.at,cover:'village',title:'Староста и новый совет деревни',
   added:['Старосту теперь видно издалека. Ищи бордовую шапку с золотым колокольчиком. Нажми по старосте правой кнопкой мыши, чтобы открыть совет.'],
   changed:['В совете подписали разделы. «Профессии» теперь в правом верхнем углу.'],fixed:[] as string[]}
 test.beforeEach(async({page})=>{
+  base.skin.png=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=64
+    const ctx=canvas.getContext('2d')!
+    for(const [color,x,y,w,h] of [
+      ['#b77845',0,0,32,16],['#f5c995',8,10,8,6],['#283945',9,12,2,1],['#283945',13,12,2,1],
+      ['#8c4a31',11,14,2,1],['#357965',16,16,40,16],['#233642',0,16,16,16],['#233642',16,48,16,16],
+      ['#357965',32,48,16,16],['#e3a73f',40,8,8,2]
+    ] as const){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+    return canvas.toDataURL().split(',')[1]
+  })
   await page.route('**/world',route=>route.fulfill({json:world}))
   await page.route('**/journal',route=>route.fulfill({json:[latest]}))
 })
@@ -18,6 +31,8 @@ test('Игроки и профиль',async({page})=>{
   await page.goto('/')
   const player=page.locator('.person')
   await expect(player).toHaveCount(2)
+  await expect(page.locator('.face').first()).toBeVisible()
+  await expect(page.locator('tbody tr:first-child time:visible')).toHaveAttribute('datetime',new Date(lastLogin).toISOString())
   await check(page,'home')
   if(page.viewportSize()!.width<950){
     await page.locator('#menu').click()
@@ -32,7 +47,19 @@ test('Игроки и профиль',async({page})=>{
   await player.first().click()
   await expect(page.locator('dialog .done')).toHaveCount(2)
   await expect(page.locator('dialog dd').first()).toHaveText('35')
+  const skin=page.locator('canvas.doll')
+  await expect(skin).toBeVisible()
+  await expect(page.locator('.recent li')).toHaveCount(2)
+  await expect(page.locator('#milestone time')).toHaveAttribute('datetime',new Date(base.earned.diamond).toISOString())
   await check(page,'profile',{fullPage:false})
+  const pose=()=>skin.evaluate((c:HTMLCanvasElement)=>c.toDataURL())
+  const start=await pose()
+  await page.locator('[data-turn="1"]').click()
+  expect(await pose()).not.toBe(start)
+  await page.locator('[data-goal="iron"]').click()
+  await expect(page.locator('#milestone time')).toHaveAttribute('datetime',new Date(base.earned.iron).toISOString())
+  await page.locator('[data-goal="wings"]').click()
+  await expect(page.locator('#milestone time')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog')).not.toBeVisible()
 })
@@ -104,7 +131,7 @@ test('Автообновление, запасная копия и узкий э
   state={...world,at:world.at+10,players:[{...base,minutes:123456,name:'WWWWWWWWWWWWWWWW',tasks:1222}]}
   await refresh()
   await expect(page.locator('.person')).toHaveCount(1)
-  expect(await page.locator('td:nth-child(3)').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBeTruthy()
+  expect(await page.locator('td:nth-child(4)').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBeTruthy()
   await check(page,'narrow',{fullPage:false})
   state=null
   await page.evaluate(()=>localStorage.clear())

@@ -1,5 +1,6 @@
 const {default:catalog}=await import('./catalog.js'+new URL(import.meta.url).search)
 
+const {paint}=await import('./skin.js'+new URL(import.meta.url).search)
 const api = 'https://silentpeak-stats.alkatrazzzzajr.workers.dev'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
@@ -9,49 +10,93 @@ const icon = name => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"
 const number = n => n == null ? '—' : Number(n).toLocaleString('ru-RU')
 const duration = n => n<1?'<1 мин': [n>=60?Math.floor(n/60)+' ч':'', n%60 ? n%60+' мин':''].filter(Boolean).join(' ')
 const local = (ts, includeTime=true) => new Date(ts).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:includeTime?'short':'long',...(includeTime ? {hour:'2-digit',minute:'2-digit'} : {year:'numeric'})}).replace(' г.','')
-const columns = {name:'Игрок',tasks:'Достижения',minutes:'Время',mined:'Блоки',kills:'Мобы',deaths:'Смерти'}
-const metrics = {tasks:'Достижения',minutes:'Время в игре',mined:'Добыто блоков',diamonds:'Алмазная руда',kills:'Убито мобов',deaths:'Смерти',distance:'Путь пешком',trades:'Сделки с жителями'}
-const goals = {iron:'Слиток железа',diamond:'Алмаз',nether:'Незер',fortress:'Крепость Незера',end:'Край',dragon:'Дракон побеждён',wings:'Элитры',wither:'Иссушитель побеждён'}
-const metric = (p,k) => k==='minutes'?duration(p.minutes):number(p[k])+(k==='distance'?' м':'')
-const dialog=$('dialog'), search=$('input'), menu=$('#menu')
+const columns={name:'Игрок',lastLogin:'Последний вход',tasks:'Достижения',minutes:'Время в игре',mined:'Блоки',kills:'Мобы',deaths:'Смерти'}
+const metrics={tasks:'Достижения',minutes:'Время в игре',mined:'Добыто блоков',diamonds:'Алмазная руда',kills:'Убито мобов',deaths:'Смерти',distance:'Путь пешком',trades:'Сделки с жителями'}
+const goals={iron:'Слиток железа',diamond:'Первый алмаз',nether:'Вход в Незер',fortress:'Крепость Незера',end:'Вход в Край',dragon:'Победа над драконом',wings:'Элитры',wither:'Победа над Иссушителем'}
+const item=(name)=>`<svg class="item" aria-hidden="true"><use href="assets/items.svg#${name}"/></svg>`
+const metric=(p,k)=>k==='minutes'?duration(p.minutes):number(p[k])+(k==='distance'?' м':'')
+const dialog=$('dialog'), search=$('#mods input'), menu=$('#menu')
 let data, fresh=false, sort='tasks', direction=-1, category='server', expanded=false
 let view='', lastLink, modalOrigin, pending=false, failed=false
-function portrait(p) {
-  // A decorative pixel helmet, never a request to an external skin service.
-  const palettes=[['#95755c','#bf9971','#fbce8f'],['#578d8f','#79c3be','#b8e3d6'],['#848696','#b7bac8','#e3e3ed'],['#708559','#9fb679','#cedfa3']]
-  const [a,b,c]=palettes[[...p.name].reduce((n,k)=>n+k.charCodeAt(0),0)%palettes.length]
-  return `<span class="portrait" aria-hidden="true"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">
-  <path fill="${a}" d="M1 0h8v1h1v8H9v1H1V9H0V1h1Z"/><path fill="${b}" d="M1 1h8v3H1zM1 4h1v4H1zM8 4h1v4H8zM3 7h4v2H3z"/>
-  <path fill="${c}" d="M2 1h5v1H2zM1 2h2v1H1zM3 7h2v1H3z"/>
-  <path fill="#13202b" d="M2 4h6v3H2zM4 8h2v1H4z"/><path fill="#fff3c8" d="M2 5h2v1H2zM6 5h2v1H6z"/></svg>${fresh&&p.online?'<i class="dot live"></i>':''}</span>`
+const time=ts=>new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})
+const calendarDay=ts=>Math.floor((ts+10800000)/86400000)
+function dateLine(ts,short=false,mini=false){
+  if(!ts)return 'Нет данных'
+  const diff=calendarDay(Date.now())-calendarDay(ts)
+  const day=diff===0?'Сегодня':diff===1?'Вчера':new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:short?'short':'long',timeZone:'Europe/Moscow'})
+  const compact=new Date(ts).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',timeZone:'Europe/Moscow'})
+  return `<time datetime="${new Date(ts).toISOString()}">${mini?'<wbr>'+compact:day}${short?', ':' в '}${time(ts)}</time>`
 }
-function cell(p,k){
-  if(k!=='minutes')return metric(p,k)
-  const n=p.minutes
-  const compact=n>=60000?Math.floor(n/60)+' ч':n>=60?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):escape(duration(n))
-  return `<span class="wide-time">${escape(duration(n))}</span><span class="narrow-time" aria-label="${escape(duration(n))}">${compact}</span>`
-}
+const face=p=>`<span class="portrait" aria-hidden="true"><canvas class="face" width="160" height="160" hidden></canvas><span class="skin-missing">${icon('user')}</span>${p.online&&fresh?'<i class="dot live"></i>':''}</span>`
 const playerLink=p=>'#player/'+encodeURIComponent(p.name)
+function cell(p,k){
+  if(k==='lastLogin')return dateLine(p.lastLogin)
+  if(k!=='minutes')return metric(p,k)
+  return escape(duration(p.minutes)).replace('ч ','ч <wbr>')
+}
 function renderPlayers(){
   const target=$('#board')
   const rows=[...data.players].sort((a,b)=>{
-    if (a[sort]===null || b[sort]===null) return (a[sort]===null)-(b[sort]===null)
+    if(a[sort]==null||b[sort]==null)return (a[sort]==null)-(b[sort]==null)
     return direction*(sort==='name'?a.name.localeCompare(b.name):a[sort]-b[sort])||a.name.localeCompare(b.name)
   })
   if(!rows.length){delete target.dataset.render;target.innerHTML='<div class="empty">Здесь появятся результаты после первой игры в этом мире.</div>';return}
   const head=Object.entries(columns).map(([k,label])=>{
     const active=k===sort
-    return `<th scope="col" ${active?'aria-sort="'+(direction>0?'ascending':'descending')+'"':''}><button data-sort="${k}">${label}${icon(active?'chevron':'sort')}</button></th>`
+    const caption=k==='tasks'?`<span class="tasks-text">${label}</span><span class="tasks-icon">${item('trophy')}</span>`:k==='minutes'?'<span class="full">Время в игре</span><span class="short">Время</span>':label
+    return `<th class="col-${k}" scope="col" ${active?'aria-sort="'+(direction>0?'ascending':'descending')+'"':''}><button aria-label="${label}" data-sort="${k}">${caption}${icon(active?'chevron':'sort')}</button></th>`
   }).join('')
-  const body=rows.map(p=>`<tr><td><a class="person" href="${playerLink(p)}" aria-label="${escape(p.name)}${p.online&&fresh?', в игре':''}">${portrait(p)}<span class="nick">${escape(p.name)}</span></a></td>${Object.keys(columns).slice(1).map(k=>`<td>${cell(p,k)}</td>`).join('')}<td>${icon('select')}</td></tr>`).join('')
+  const body=rows.map(p=>`<tr><td class="col-name"><a class="person" href="${playerLink(p)}" aria-label="${escape(p.name)}${p.online&&fresh?', в игре':''}">${face(p)}<span class="identity"><b class="nick">${escape(p.name)}</b><small class="presence">${fresh?(p.online?'В игре':'Не в игре'):'Статус неизвестен'}</small><small class="mobile-login">Вход · ${dateLine(p.lastLogin,true,true)}</small></span></a></td>${Object.keys(columns).slice(1).map(k=>`<td class="col-${k}">${cell(p,k)}</td>`).join('')}<td>${icon('select')}</td></tr>`).join('')
   const html=`<table aria-label="Прогресс игроков"><thead><tr>${head}<th aria-label="Профиль"></th></tr></thead><tbody>${body}</tbody></table>`
-  if(target.dataset.render===html)return
-  const active=document.activeElement, key=active.dataset.sort, url=active.getAttribute('href')
-  target.dataset.render=html
-  target.innerHTML=html
-  if(lastLink?.classList.contains('person'))lastLink=[...target.querySelectorAll('a')].find(a=>a.hash===lastLink.hash)
-  if(key) target.querySelector('[data-sort="'+key+'"]')?.focus({preventScroll:true})
-  if(active.classList.contains('person')) [ ...target.querySelectorAll('a') ].find(a=>a.getAttribute('href')===url)?.focus({preventScroll:true})
+  if(target.dataset.render!==html){
+    const active=document.activeElement, key=active.dataset.sort, url=active.getAttribute('href')
+    target.dataset.render=html
+    target.innerHTML=html
+    if(lastLink?.classList.contains('person'))lastLink=$$('.person').find(a=>a.hash===lastLink.hash)
+    if(key)target.querySelector('[data-sort="'+key+'"]')?.focus({preventScroll:true})
+    if(active.classList.contains('person'))$$('.person').find(a=>a.getAttribute('href')===url)?.focus({preventScroll:true})
+  }
+  $$('.face').forEach((canvas,i)=>paint(canvas,rows[i]))
+}
+function playerView(p){
+  const events=[...p.recent||[]].sort((a,b)=>b.at-a.at)
+  const earned=Object.entries(goals).filter(([id])=>p.milestones.includes(id)).sort(([a],[b])=>(p.earned?.[b]||0)-(p.earned?.[a]||0))
+  const status=fresh&&p.online
+  const info=Object.entries(metrics).map(([key,title])=>`<div><dt>${pretty(title)}</dt><dd>${escape(metric(p,key))}</dd></div>`)
+  return `<div class="profile">
+    <div class="character">
+      <div class="model"><canvas class="doll" width="360" height="560" tabindex="0" aria-label="Скин игрока ${escape(p.name)}. Поворот мышью или стрелками" hidden></canvas><span class="skin-missing">Скин пока недоступен</span></div>
+      ${p.skin?`<div class="rotate"><button data-turn="-1" aria-label="Повернуть влево">${icon('select')}</button><button data-turn="0" aria-label="Вернуть исходный ракурс">${icon('rotate')}</button><button data-turn="1" aria-label="Повернуть вправо">${icon('select')}</button></div>`:''}
+    </div>
+    <div class="records">
+      <div class="player-status"><span><i class="dot ${status?'live':''}"></i>${fresh?status?'В игре':'Не в игре':'Статус неизвестен'}</span>
+      <span class="login">Последний вход <b>${dateLine(p.lastLogin)}${p.lastLogin?' мск':''}</b></span></div>
+      <dl class="stats">${info.join('')}</dl>
+    </div>
+    <section class="achieved">
+    <div class="section-title"><h3>Ключевые события</h3><span>${earned.length} из ${Object.keys(goals).length}</span></div>
+    <div class="goals">${Object.entries(goals).map(([key,title])=>{
+      const done=p.milestones.includes(key)
+      return `<button type="button" class="${done?'done':''}" aria-label="${pretty(title)}${done?', выполнено':', пока не выполнено'}" aria-pressed="false" data-goal="${key}">${item(key)}</button>`
+    }).join('')}</div>
+    <div id="milestone" role="status"></div>
+    </section>
+    ${events.length?`<section class="recent"><h3>Последние достижения</h3><ul>${events.map(a=>`<li>${pretty(a.title)}${dateLine(a.at,true)}</li>`).join('')}</ul></section>`:''}
+  </div>`
+}
+function activatePlayer(p,selected){
+  const canvas=$('.doll')
+  paint(canvas,p)
+  for(const button of $$('.rotate button'))button.onclick=()=>canvas.onkeydown?.({key:['ArrowLeft','Home','ArrowRight'][Number(button.dataset.turn)+1],preventDefault(){}})
+  const select=key=>{
+    $$('.goals button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.goal===key)))
+    const ts=p.earned?.[key]
+    $('#milestone').innerHTML=`<b>${pretty(goals[key])}</b> ${ts?dateLine(ts,true):p.milestones.includes(key)?'Выполнено':'Ещё не получено'}`
+  }
+  const buttons=$$('.goals button')
+  for(const b of buttons)b.onclick=()=>select(b.dataset.goal)
+  const latest=Object.keys(p.earned||{}).sort((a,b)=>p.earned[b]-p.earned[a])[0]
+  select(selected||latest||p.milestones[0]||'iron')
 }
 $('#board').addEventListener('click',e=>{
   const k=e.target.closest('button')?.dataset.sort
@@ -82,6 +127,7 @@ function datasets(){
   const packs=data?.packs||catalog.packs
   return {server:server.map(([id,v])=>entry(id,v)),packs:packs.map(id=>entry(id,'',true)),client:catalog.client.map(([id,n,v])=>[n,v,catalog.descriptions[id]])}
 }
+const chapterIcons=['village','trade','raiders','world','end','dragon','decor','controls']
 const related=new Map(Object.entries({
   silentpeak_market:'village',silentpeak_vanilla:'bosses',endrem:'end',polydecorations:'decor',tlc:'world',silentpeak_wardrobe:'controls',
   silentpeak_tab:'controls',silentpeak_worldgen:'world',silentpeak_generation:'world',
@@ -109,7 +155,7 @@ function catalogView(){
   $('#catalog').innerHTML=rows.length?(expanded||q?rows:rows.slice(0,6)).map(([n,v,d])=>{
     const i=catalog.guide.findIndex(([id])=>id===related.get(n))
     const label=`<b>${hi(n)}</b>`
-    const name=i<0?label:`<a href="#guide/${catalog.guide[i][0]}" aria-label="${escape(n)} · ${escape(catalog.guide[i][1])}"><span class="art a${i}"></span>${label}${icon('select')}</a>`
+    const name=i<0?label:`<a href="#guide/${catalog.guide[i][0]}" aria-label="${escape(n)} · ${escape(catalog.guide[i][1])}"><span class="art">${item(chapterIcons[i])}</span>${label}${icon('select')}</a>`
     return `<div class="mod">${name}<p>${hi(d)}</p><small>${hi(v)}</small></div>`
   }).join(''):'<div class="empty">В этом разделе ничего не нашлось.<button id="reset">Сбросить поиск</button></div>'
   if(!rows.length){
@@ -141,14 +187,13 @@ $('.search button').onclick=reset
 $('#catalog').onclick=e=>{if(e.target.id==='reset')reset();const k=e.target.closest('button')?.dataset.goto;if(k){category=k;changeFilter()}}
 $('#more').onclick=()=>{expanded=!expanded;catalogView();if(!expanded){$('#mods').scrollIntoView();$('.switch [aria-pressed=true]').focus({preventScroll:true})}}
 const types={added:['Добавили','plus'],changed:['Изменили','change'],fixed:['Исправили','wrench']}
-const covers={stats:0,village:1,bosses:2,trade:3,raiders:4,world:5,end:2,decor:0,controls:0}
+const covers={stats:true,village:true,bosses:true,trade:true,raiders:true,world:true,end:true,decor:true,controls:true}
 const titles={village:'Деревни',trade:'Торговля',bosses:'Боссы',world:'Исследование',end:'Край',decor:'Дом',raiders:'Набеги',controls:'Игра',stats:'Сайт'}
 const linkFor=n=>'#update/'+n.id
 const when=n=>n.ts?local(n.ts)+' мск':local(n.date,false)
 function artFor(n){
-  const special={decor:'a6',controls:'a7',end:'a4'}[n.cover]
-  if(special||n.id==='players')return `<div class="frame ${special||'valley'}"></div>`
-  return `<div class="cover c${n.id==='village-markets'?3:covers[n.cover]??0}"></div>`
+  const key={bosses:'dragon',stats:'stats'}[n.cover]||n.cover
+  return item(key)
 }
 const changesFor=n=>Object.keys(types).filter(k=>n[k].length)
 const firstText=(n,k)=>k==='all'?n.summary||n[changesFor(n)[0]][0]:n[k][0]
@@ -192,17 +237,13 @@ function showJournal(items=[]){
 function renderFeed(){
   const rows=articles.filter(n=>filter==='all'||n[filter].length)
   for(const btn of $$('.filters button'))btn.setAttribute('aria-pressed',String(btn.dataset.filter===filter))
-  const card=(n,lead=false)=>{
-    const preview=firstText(n,filter)
-    return `<a class="story${lead?' feature':''}" href="${linkFor(n)}">
-      <div class="picture">${artFor(n)}</div>
-      <div class="story-text"><div class="story-date"><b>${n.edits?'Сборка':titles[n.cover]}</b><time>${when(n)}</time></div>
-      <h3>${pretty(n.title)}</h3>${lead||filter!=='all'||archive?`<p>${pretty(preview)}</p>`:''}
-      ${lead?`<span class="read">Читать полностью ${icon('arrow')}</span>`:''}</div>${lead?'':icon('select')}</a>`
-  }
   const compact=filter==='all'&&!archive
   $('#feed').className=compact?'editorial':'list'
-  $('#feed').innerHTML=rows.length?(compact?card(rows[0],true)+'<div class="briefs">'+rows.slice(1,4).map(n=>card(n)).join('')+'</div>':rows.map(n=>card(n)).join('')):'<p class="empty">В этом разделе пока нет записей.</p>'
+  $('#feed').innerHTML=rows.length?(compact?rows.slice(0,4):rows).map((n,i)=>`<a class="story${i===0&&compact?' feature':''}" href="${linkFor(n)}">
+    <div class="picture">${artFor(n)}</div>
+    <div class="story-text"><h3>${pretty(n.title)}</h3>
+    ${!compact||i===0?`<p>${pretty(firstText(n,filter))}</p>`:''}</div>
+    <time>${when(n)}</time>${icon('select')}</a>`).join(''):'<p class="empty">В этом разделе пока нет записей.</p>'
   const btn=$('#archive')
   btn.hidden=filter!=='all'||rows.length<=4
   btn.setAttribute('aria-expanded',String(archive))
@@ -222,7 +263,7 @@ function articleView(n){
   const chapter=catalog.guide.find(([id])=>id===n.cover)
   let groups=changesFor(n)
   if(groups.includes(filter))groups=[filter,...groups.filter(k=>k!==filter)]
-  return `<div class="banner">${artFor(n)}</div><div class="story-date"><b>${n.edits?'Сборка':titles[n.cover]}</b><time>${when(n)}</time></div>
+  return `<div class="story-date">${artFor(n)}<b>${n.edits?'Сборка':titles[n.cover]}</b><time>${when(n)}</time></div>
     ${groups.map(k=>`<section class="patch"><h3>${tag(k)}</h3><ul>${n[k].map(text=>`<li>${pretty(text)}</li>`).join('')}</ul></section>`).join('')}
     ${chapter&&!n.edits?`<a href="#guide/${chapter[0]}" class="next">${icon('book')}${pretty(chapter[1])} ${icon('arrow')}</a>`:''}`
 }
@@ -295,6 +336,7 @@ function showDialog(route){
   const guide=catalog.guide.find(([id])=>id===key)
   const offset=view===route?content.scrollTop:0
   if(view!==route)$('#copied').hidden=true
+  dialog.classList.toggle('player-modal',type==='player')
   $('#share').hidden=type==='find'
   if(type==='update'&&key){
     const n=articles.find(a=>a.id===key)
@@ -309,15 +351,14 @@ function showDialog(route){
   }else if(type==='player'&&key){
     const p=data?.players.find(p=>p.name===key)
     heading.textContent=p?.name||'Прогресс игрока'
-    content.innerHTML=p?`<div class="profile">${portrait(p)}<div><b>${fresh?(p.online?'В игре':'Не в игре'):'Последний отчёт'}</b><p>${local(data.at)} мск</p></div></div>
-    <dl class="stats">${Object.entries(metrics).map(([k,label])=>`<div><dt>${pretty(label)}</dt><dd>${escape(metric(p,k))}</dd></div>`).join('')}</dl>
-    <h3 class="path-head">Этапы прохождения <small>${p.milestones.length} из ${Object.keys(goals).length}</small></h3>
-    <div class="progress" aria-hidden="true">${Object.keys(goals).map((_,i)=>'<i class="'+(i<p.milestones.length?'filled':'')+'"></i>').join('')}</div><div class="goals">${Object.entries(goals).map(([id,name])=>{
-      const done=p.milestones.includes(id)
-      return `<span class="${done?'done':''}"><i role="img" aria-label="${done?'Выполнено':'Не выполнено'}">${done?icon('check'):''}</i>${pretty(name)}</span>`
-    }).join('')}</div>
-    <p class="note">Здесь отмечены ключевые события. В счётчике достижений учтены все задания из списка Tab.</p>`:
+    const selected=view===route?$('.goals [aria-pressed=true]')?.dataset.goal:null
+    const focused=view===route?document.activeElement?.dataset.goal:null
+    content.innerHTML=p?playerView(p):
     data?'<p>В текущем мире такого игрока нет.</p>':failed?'<p>Сервер пока не прислал статистику.</p>':'<p>Загружаем статистику…</p>'
+    if(p){
+      activatePlayer(p,selected)
+      if(focused)document.querySelector('[data-goal="'+focused+'"]')?.focus({preventScroll:true})
+    }
   }else return false
   if(dialog.open && view!==route)$('#close').focus({preventScroll:true})
   view=route

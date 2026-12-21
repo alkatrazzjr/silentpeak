@@ -2,11 +2,11 @@
 
 [Открыть сайт](https://alkatrazzjr.github.io/silentpeak/) · [Прогресс игроков](https://alkatrazzjr.github.io/silentpeak/#players) · [Справочник](https://alkatrazzjr.github.io/silentpeak/#guide) · [Сборка](https://alkatrazzjr.github.io/silentpeak/#mods) · [Обновления](https://alkatrazzjr.github.io/silentpeak/#updates)
 
-![Домик SilentPeak на закате](docs/assets/share.jpg)
+![Деревня SilentPeak на закате](docs/assets/share.jpg)
 
 SilentPeak — сервер выживания в Minecraft Java 26.4.1 с торговыми караванами, растущими деревнями и новым путём в Край. Сайт открыт всем. Для игры нужно приглашение.
 
-- Нажми на ник, чтобы посмотреть достижения, время в игре, статистику добычи, боёв и торговли. У каждого профиля есть своя ссылка.
+- В списке игроков сразу видны скин и время последнего входа по Москве. Нажми на ник, чтобы повернуть персонажа, посмотреть даты достижений и сравнить добычу, бои и торговлю. У каждого профиля есть своя ссылка.
 - В справочнике восемь глав. Узнай, как выбрать профессию, спасти старосту, собрать глаза Края и починить элитры.
 - В сборке можно искать дополнения по названию и описанию. Моды для компьютера собраны отдельно, для входа они не нужны.
 - В [журнале](https://alkatrazzjr.github.io/silentpeak/#updates) выбери «Добавили», «Изменили» или «Исправили». У каждой записи есть прямая ссылка.
@@ -29,4 +29,4 @@ npm run dev
 
 `npm ci` устанавливает зависимости тестов. Для запуска `npm run e2e` нужен браузер Chromium для Playwright. Снимки экрана сверяются в Windows на тестовых данных.
 
-Иллюстрации для сайта созданы специально для SilentPeak. Шрифты [Onest](docs/assets/onest-OFL.txt) и [Jersey 10](docs/assets/jersey10-OFL.txt) распространяются по лицензии SIL Open Font License.
+Деревню на обложке сняли в тестовом мире с шейдерами. Значки созданы для SilentPeak. Названия достижений взяты из игры и [русского перевода BlazeandCave’s Advancements Pack](https://modrinth.com/resourcepack/YX5bAAJN). SilentPeak — независимый проект, не связанный с Mojang или Microsoft. Шрифты [Onest](docs/assets/onest-OFL.txt) и [Jersey 10](docs/assets/jersey10-OFL.txt) распространяются по лицензии SIL Open Font License.

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://silentpeak-stats.alkatrazzzzajr.workers.dev; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0c1415">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://silentpeak-stats.alkatrazzzzajr.workers.dev; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#101413">
 <title>SilentPeak — выживание в Minecraft Java 26.4.1</title>
 <meta name="description" content="Прогресс игроков SilentPeak, моды и обновления Minecraft Java 26.4.1. Как развить деревню, спасти старосту, собрать глаза Края и победить дракона.">
 <link rel="canonical" href="https://alkatrazzjr.github.io/silentpeak/">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="assets/cabin.png">
 <link rel="preload" href="assets/jersey.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/onest_ru.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/valley.webp" as="image">
+<link rel="preload" href="assets/village.webp" as="image">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -26,22 +26,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="defs" aria-hidden="true">@icons</svg>
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img src="assets/icon.png" width="44" height="44" alt="">SilentPeak</a>
-<nav id="links" aria-label="Разделы сайта"><a href="#updates">Обновления</a><a href="#players">Игроки</a><a href="#guide">Справочник</a><a href="#mods">Сборка</a></nav>
+<nav id="links" aria-label="Разделы сайта"><a href="#players">Игроки</a><a href="#updates">Обновления</a><a href="#guide">Справочник</a><a href="#mods">Сборка</a></nav>
 <a href="#find" id="find" aria-label="Поиск по сайту" aria-keyshortcuts="Control+k Meta+k">@i-search <kbd>Ctrl K</kbd></a>
 <a href="#players" id="status"><i class="dot"></i><span>Игроки</span></a>
 <button id="menu" aria-label="Меню" aria-controls="links" aria-expanded="false">@i-menu</button>
 </div></header>
 <main>
 <section class="hero">
-<div class="embers" aria-hidden="true"></div>
 <div class="wrap">
+<div class="facts"><span>@i-cube Java 26.4.1</span><span id="world">Тестовый мир</span><span id="day" hidden></span></div>
 <h1>SilentPeak</h1>
-<p>Развивай деревни, спасай жителей из плена и собери 12 разных глаз, чтобы открыть портал в Край.</p>
-<div class="actions"><a href="#updates" class="primary">Что нового @i-arrow</a><a class="secondary" href="#join">@i-lock Как зайти</a></div>
-<div class="facts"><span>@i-cube Minecraft Java 26.4.1</span><span id="world">Тестовый мир</span><span id="day" hidden></span></div>
+<p>Выживание с торговыми караванами, живыми деревнями и походами в Край.</p>
+<div class="actions"><a href="#join" class="secondary">Как зайти @i-arrow</a><a href="#guide" class="primary">@i-book Справочник</a></div>
 </div>
 </section>
 <div class="wrap">
+<section id="players" class="block">
+<div class="title"><h2>Игроки</h2><div class="stamp" id="stamp" role="status"></div></div>
+<div id="board" aria-label="Прогресс игроков"></div>
+<noscript>Включи JavaScript для просмотра прогресса игроков и поиска дополнений.</noscript>
+</section>
 <section class="block" id="updates">
 <div class="title">
 <h2>Обновления</h2>
@@ -54,11 +58,7 @@
 <div id="feed"></div>
 <div class="archive-bar"><span id="journal-status"></span><button id="archive" aria-expanded="false" aria-controls="feed">Вся история @i-chevron</button></div>
 </section>
-<section id="players" class="block">
-<div class="title"><h2>Игроки</h2><div class="stamp" id="stamp" role="status"></div></div>
-<div id="board" aria-label="Прогресс игроков"></div>
-<noscript>Включи JavaScript для просмотра прогресса игроков и поиска дополнений.</noscript>
-</section>
+
 <section id="guide" class="block">
 <div class="title"><h2>Справочник</h2><a href="#find">@i-search Найти ответ</a></div>
 <div class="chapters">@chapters</div>
@@ -80,7 +80,7 @@
 </section>
 </div>
 </main>
-<footer><div class="wrap"><span>SilentPeak  ·  Minecraft Java</span><a href="#top">Наверх @i-up</a></div></footer>
+<footer><div class="wrap"><span>SilentPeak  ·  Независимый сервер Minecraft Java<br>Проект не связан с Mojang или Microsoft.</span><a href="#top">Наверх @i-up</a></div></footer>
 <dialog aria-labelledby="modal-heading"><div class="modal-head"><h2 id="modal-heading"></h2><button id="share" aria-label="Скопировать ссылку">@i-link</button><button aria-label="Закрыть" id="close">@i-close</button></div><div id="copied" role="status" hidden></div><div class="modal-content"></div></dialog>
 <template id="join-info"><div class="join"><img src="assets/cabin.png" width="116" height="116" alt="SilentPeak"><div><h3>Вход по белому списку</h3><p>Попроси того, кто пригласил тебя, передать твой ник администратору и прислать адрес сервера.</p></div></div>
 <h3>Minecraft Java 26.4.1</h3><p>Открой «Сетевая игра» → «Добавить сервер». Вставь адрес, зайди в игру и прими набор ресурсов. Устанавливать моды на компьютер не обязательно.</p>
