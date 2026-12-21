@@ -1,4 +1,4 @@
-import catalog from './catalog.js'
+const {default:catalog}=await import('./catalog.js'+new URL(import.meta.url).search)
 
 const api = 'https://silentpeak-stats.alkatrazzzzajr.workers.dev'
 const $ = selector => document.querySelector(selector)
@@ -77,14 +77,25 @@ function entry(id,ver,isPack=false){
   return [names.get(id)||id,ver,typeof desc==='string'?desc:'Серверный мод']
 }
 const normalize = s => s.replace(/\s+/g,' ').toLowerCase().replaceAll('ё','е')
-function catalogView(){
+function datasets(){
   const server=data?.mods||catalog.server.map(([id,,v])=>[id,v])
   const packs=data?.packs||catalog.packs
-  const sets={server:server.map(([id,v])=>entry(id,v)),packs:packs.map(id=>entry(id,'',true)),client:catalog.client.map(([id,n,v])=>[n,v,catalog.descriptions[id]])}
+  return {server:server.map(([id,v])=>entry(id,v)),packs:packs.map(id=>entry(id,'',true)),client:catalog.client.map(([id,n,v])=>[n,v,catalog.descriptions[id]])}
+}
+const related=new Map(Object.entries({
+  silentpeak_market:'village',silentpeak_vanilla:'bosses',endrem:'end',polydecorations:'decor',tlc:'world',silentpeak_wardrobe:'controls',
+  silentpeak_tab:'controls',silentpeak_worldgen:'world',silentpeak_generation:'world',
+  'zzzz_SilentPeak-Bosses.zip':'bosses','zzz_SilentPeak-Loot.zip':'world','zz_SilentPeak-Villages.zip':'trade',
+  'BACAP-1.22.zip':'controls','zz_SilentPeak.zip':'decor','silentpeak_flight_view':'controls'
+}).map(([id,chapter])=>[names.get(id)||entry(id,'',true)[0],chapter]))
+const featured=[...related.keys()]
+function catalogView(){
+  const sets=datasets()
   const q=normalize(search.value.trim())
   $('.search button').hidden=!search.value
   const match=items=>items.filter(item=>normalize(item.join(' ')).includes(q))
-  const rows=match(sets[category]).sort((a,b)=>a[0].localeCompare(b[0]))
+  const order=([name])=>related.has(name)?featured.indexOf(name):featured.length
+  const rows=match(sets[category]).sort((a,b)=>order(a)-order(b)||a[0].localeCompare(b[0]))
   for(const btn of $$('.switch button')){
     const name=btn.dataset.category
     btn.setAttribute('aria-pressed',String(name===category))
@@ -95,7 +106,12 @@ function catalogView(){
     const i=normalize(s).indexOf(q)
     return !q||i<0?pretty(s):pretty(s.slice(0,i))+'<mark>'+escape(s.slice(i,i+q.length))+'</mark>'+pretty(s.slice(i+q.length))
   }
-  $('#catalog').innerHTML=rows.length?(expanded||q?rows:rows.slice(0,6)).map(([n,v,d])=>`<div class="mod"><b>${hi(n)}</b><p>${hi(d)}</p><small>${hi(v)}</small></div>`).join(''):'<div class="empty">В этом разделе ничего не нашлось.<button id="reset">Сбросить поиск</button></div>'
+  $('#catalog').innerHTML=rows.length?(expanded||q?rows:rows.slice(0,6)).map(([n,v,d])=>{
+    const i=catalog.guide.findIndex(([id])=>id===related.get(n))
+    const label=`<b>${hi(n)}</b>`
+    const name=i<0?label:`<a href="#guide/${catalog.guide[i][0]}" aria-label="${escape(n)} · ${escape(catalog.guide[i][1])}"><span class="art a${i}"></span>${label}${icon('select')}</a>`
+    return `<div class="mod">${name}<p>${hi(d)}</p><small>${hi(v)}</small></div>`
+  }).join(''):'<div class="empty">В этом разделе ничего не нашлось.<button id="reset">Сбросить поиск</button></div>'
   if(!rows.length){
     const labels={packs:'Датапаки',client:'Клиент',server:'Моды'}
     const matches=Object.keys(sets).filter(k=>k!==category&&match(sets[k]).length)
@@ -124,22 +140,170 @@ function reset(){search.value='';changeFilter();search.focus()}
 $('.search button').onclick=reset
 $('#catalog').onclick=e=>{if(e.target.id==='reset')reset();const k=e.target.closest('button')?.dataset.goto;if(k){category=k;changeFilter()}}
 $('#more').onclick=()=>{expanded=!expanded;catalogView();if(!expanded){$('#mods').scrollIntoView();$('.switch [aria-pressed=true]').focus({preventScroll:true})}}
-function showChanges(changes){
-  $('#changes').innerHTML=changes.map(([ts,items])=>`<details><summary><time>${local(ts,false)}</time><b>${items.length===1 && items[0][0]==='silentpeak_stats'?'Статистика игроков на сайте':'Изменения в сборке'} </b>${icon('chevron')}</summary><ul>${items.map(([id,prev,next])=>{
-    const [name]=entry(id,'',id.endsWith('.zip'))
-    const text=prev===null?'Добавлено':next===null?'Убрано':'Обновлено'
-    const version=next==='pack'||!next?'':prev?prev+' → '+next:next
-    return `<li>${text} · ${escape(name)} ${escape(version)}${id==='silentpeak_stats'?' — достижения, время в игре и личные результаты обновляются каждую минуту.':''}</li>`
-  }).join('')}</ul></details>`).join('')
+const types={added:['Добавили','plus'],changed:['Изменили','change'],fixed:['Исправили','wrench']}
+const covers={stats:0,village:1,bosses:2,trade:3,raiders:4,world:5,end:2,decor:0,controls:0}
+const titles={village:'Деревни',trade:'Торговля',bosses:'Боссы',world:'Исследование',end:'Край',decor:'Дом',raiders:'Набеги',controls:'Игра',stats:'Сайт'}
+const linkFor=n=>'#update/'+n.id
+const when=n=>n.ts?local(n.ts)+' мск':local(n.date,false)
+function artFor(n){
+  const special={decor:'a6',controls:'a7',end:'a4'}[n.cover]
+  if(special||n.id==='players')return `<div class="frame ${special||'valley'}"></div>`
+  return `<div class="cover c${n.id==='village-markets'?3:covers[n.cover]??0}"></div>`
+}
+const changesFor=n=>Object.keys(types).filter(k=>n[k].length)
+const firstText=(n,k)=>k==='all'?n.summary||n[changesFor(n)[0]][0]:n[k][0]
+const tag=k=>`<span class="tag ${k}">${icon(types[k][1])}${types[k][0]}</span>`
+let filter='all',archive=false,articles=[],journalKey='',journalError=false,checkedAt=0
+
+// The server sends only confirmed game changes and safe component IDs.
+function release(n){
+  const {added,changed,fixed}=n
+  const result={...n,added:[...added],changed:[...changed],fixed:[...fixed]}
+  const component=id=>entry(id,'',id.endsWith('.zip'))[0]
+  for(const [id,before,after] of n.edits||[]){
+    const title=component(id)
+    if(!before)result.added.push(title+(after!=='pack'?' '+after:'')+'.')
+    else if(!after)result.changed.push('Убрали '+title+'.')
+    else result.changed.push(`${title} — ${before} → ${after}.`)
+  }
+  for(const id of n.replaced||[])result.changed.push('Обновили '+component(id)+' без смены версии.')
+  if(n.edits){
+    const first=n.edits[0]?.[0]||n.replaced?.[0]
+    if(first && n.edits.length+n.replaced.length===1)result.title=component(first)
+    if(!first)result.title='Настройки мира'
+  }
+  return result
+}
+function showJournal(items=[]){
+  const key=JSON.stringify(items)
+  if(journalKey===key)return
+  journalKey=key
+  const valid=items.filter(n=>n&&/^[a-z0-9-]+$/.test(n.id)&&Number.isSafeInteger(n.ts)&&Object.hasOwn(covers,n.cover)&&typeof n.title==='string'&&Object.keys(types).every(k=>Array.isArray(n[k])))
+  const seen=new Set()
+  articles=[...valid.map(release),...catalog.news].filter(n=>{
+    if(seen.has(n.id)||!changesFor(n).length)return false
+    seen.add(n.id)
+    return true
+  })
+  renderFeed()
+  if(view.startsWith('update/'))showDialog(view)
+  if(view==='find'&&!$('.result:focus'))findResults()
+}
+function renderFeed(){
+  const rows=articles.filter(n=>filter==='all'||n[filter].length)
+  for(const btn of $$('.filters button'))btn.setAttribute('aria-pressed',String(btn.dataset.filter===filter))
+  const card=(n,lead=false)=>{
+    const preview=firstText(n,filter)
+    return `<a class="story${lead?' feature':''}" href="${linkFor(n)}">
+      <div class="picture">${artFor(n)}</div>
+      <div class="story-text"><div class="story-date"><b>${n.edits?'Сборка':titles[n.cover]}</b><time>${when(n)}</time></div>
+      <h3>${pretty(n.title)}</h3>${lead||filter!=='all'||archive?`<p>${pretty(preview)}</p>`:''}
+      ${lead?`<span class="read">Читать полностью ${icon('arrow')}</span>`:''}</div>${lead?'':icon('select')}</a>`
+  }
+  const compact=filter==='all'&&!archive
+  $('#feed').className=compact?'editorial':'list'
+  $('#feed').innerHTML=rows.length?(compact?card(rows[0],true)+'<div class="briefs">'+rows.slice(1,4).map(n=>card(n)).join('')+'</div>':rows.map(n=>card(n)).join('')):'<p class="empty">В этом разделе пока нет записей.</p>'
+  const btn=$('#archive')
+  btn.hidden=filter!=='all'||rows.length<=4
+  btn.setAttribute('aria-expanded',String(archive))
+  btn.innerHTML=(archive?'Свернуть историю':'Вся история · '+rows.length)+' '+icon('chevron')
+}
+$('.filters').onclick=e=>{
+  const k=e.target.closest('button')?.dataset.filter
+  if(k){filter=k;archive=false;renderFeed()}
+}
+$('#archive').onclick=()=>{
+  archive=!archive
+  renderFeed()
+  $('#updates').scrollIntoView()
+  $('.filters [aria-pressed=true]').focus({preventScroll:true})
+}
+function articleView(n){
+  const chapter=catalog.guide.find(([id])=>id===n.cover)
+  let groups=changesFor(n)
+  if(groups.includes(filter))groups=[filter,...groups.filter(k=>k!==filter)]
+  return `<div class="banner">${artFor(n)}</div><div class="story-date"><b>${n.edits?'Сборка':titles[n.cover]}</b><time>${when(n)}</time></div>
+    ${groups.map(k=>`<section class="patch"><h3>${tag(k)}</h3><ul>${n[k].map(text=>`<li>${pretty(text)}</li>`).join('')}</ul></section>`).join('')}
+    ${chapter&&!n.edits?`<a href="#guide/${chapter[0]}" class="next">${icon('book')}${pretty(chapter[1])} ${icon('arrow')}</a>`:''}`
+}
+function findResults(){
+  const field=$('dialog input')
+  if(!field)return
+  const q=normalize(field.value.trim())
+  $('dialog .search button').hidden=!field.value
+  const match=s=>normalize(s).includes(q)
+  const list=[]
+  function add(url,title,type,subtitle=''){
+    list.push(`<a class="result" href="${url}"><div><small>${pretty(type)}</small><b>${pretty(title)}</b>${subtitle?`<p>${pretty(subtitle)}</p>`:''}</div>${icon('select')}</a>`)
+  }
+  if(!q||match('Вход по приглашению на сервер регистрация пароль как зайти'))add('#join','Как зайти на сервер','Начало игры')
+  if(q)for(const p of data?.players||[])if(match(p.name))add(playerLink(p),p.name,'Игрок')
+  for(const [id,title] of catalog.guide){
+    const sections=[...$('#guide-'+id).content.querySelectorAll('h3')]
+    const hits=q?sections.filter(h=>match(h.textContent+' '+h.nextElementSibling.textContent)):[]
+    if(!hits.length&&match(title))add('#guide/'+id,title,'Справочник')
+    for(const h of hits)add('#guide/'+id+'/'+(sections.indexOf(h)+1),h.textContent,'Справочник · '+title)
+  }
+  if(q){
+    for(const n of articles){
+      const k=changesFor(n).find(k=>n[k].some(match))
+      if(k||match(n.title)||match(n.summary||''))add(linkFor(n),n.title,'Обновления · '+(k?types[k][0]:titles[n.cover]))
+    }
+    for(const [key,label] of Object.entries({server:'Моды',packs:'Датапаки',client:'Клиент'})){
+      const matches=datasets()[key].filter(row=>match(row.join(' ')))
+      if(matches.length)add('#mods?type='+key+'&amp;q='+encodeURIComponent(field.value.trim()),label+' · '+matches.length,'Сборка',matches.slice(0,3).map(row=>row[0]).join(', '))
+    }
+  }
+  $('#results').innerHTML=list.join('')||'<p class="empty">Ничего не нашлось. Попробуй другое слово.</p>'
+}
+let searchTerm='',searchOffset=0,searchLink=''
+function openSearch(content){
+  content.replaceChildren($('#find-info').content.cloneNode(true))
+  const field=content.querySelector('input')
+  field.value=searchTerm
+  field.oninput=()=>{searchTerm=field.value;findResults();$('#results').scrollTop=0}
+  content.querySelector('button').onclick=()=>{field.value='';field.oninput();field.focus()}
+  field.onkeydown=e=>{
+    if(e.key==='Enter'||e.key==='ArrowDown'){
+      const top=$('.result')
+      if(top){e.preventDefault();e.key==='Enter'?top.click():top.focus()}
+    }
+  }
+  findResults()
+  $('#results').scrollTop=searchOffset
+  $('#results').onkeydown=e=>{
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return
+    const results=$$('.result'),i=results.indexOf(document.activeElement)
+    e.preventDefault()
+    if(e.key==='ArrowDown')results[i+1]?.focus()
+    else (results[i-1]||field).focus()
+  }
+}
+let hideNotice
+$('#share').onclick=async()=>{
+  const output=$('#copied')
+  try{await navigator.clipboard.writeText(location.href);output.textContent='Ссылка скопирована'}
+  catch{output.textContent=location.href}
+  output.hidden=false
+  clearTimeout(hideNotice)
+  hideNotice=setTimeout(()=>output.hidden=true,3200)
 }
 
-
 function showDialog(route){
-  const [type,key]=route.split('/')
+  const [type,key,part]=route.split('/')
   const heading=$('#modal-heading'), content=$('.modal-content')
   const guide=catalog.guide.find(([id])=>id===key)
   const offset=view===route?content.scrollTop:0
-  if(type==='join'||type==='guide'&&guide){
+  if(view!==route)$('#copied').hidden=true
+  $('#share').hidden=type==='find'
+  if(type==='update'&&key){
+    const n=articles.find(a=>a.id===key)
+    heading.textContent=n?.title||'Обновления'
+    content.innerHTML=n?articleView(n):pending?'<p>Загружаем запись…</p>':'<p>Запись пока недоступна.</p><a class="next" href="#updates">Все обновления</a>'
+  }else if(type==='find'){
+    heading.textContent='Поиск по сайту'
+    openSearch(content)
+  }else if(type==='join'||type==='guide'&&guide){
     heading.textContent=type==='join'?'Как зайти на сервер':guide[1]
     content.replaceChildren($(type==='join'?'#join-info':'#guide-'+key).content.cloneNode(true))
   }else if(type==='player'&&key){
@@ -147,7 +311,8 @@ function showDialog(route){
     heading.textContent=p?.name||'Прогресс игрока'
     content.innerHTML=p?`<div class="profile">${portrait(p)}<div><b>${fresh?(p.online?'В игре':'Не в игре'):'Последний отчёт'}</b><p>${local(data.at)} мск</p></div></div>
     <dl class="stats">${Object.entries(metrics).map(([k,label])=>`<div><dt>${pretty(label)}</dt><dd>${escape(metric(p,k))}</dd></div>`).join('')}</dl>
-    <h3>Этапы прохождения</h3><div class="goals">${Object.entries(goals).map(([id,name])=>{
+    <h3 class="path-head">Этапы прохождения <small>${p.milestones.length} из ${Object.keys(goals).length}</small></h3>
+    <div class="progress" aria-hidden="true">${Object.keys(goals).map((_,i)=>'<i class="'+(i<p.milestones.length?'filled':'')+'"></i>').join('')}</div><div class="goals">${Object.entries(goals).map(([id,name])=>{
       const done=p.milestones.includes(id)
       return `<span class="${done?'done':''}"><i role="img" aria-label="${done?'Выполнено':'Не выполнено'}">${done?icon('check'):''}</i>${pretty(name)}</span>`
     }).join('')}</div>
@@ -157,7 +322,18 @@ function showDialog(route){
   if(dialog.open && view!==route)$('#close').focus({preventScroll:true})
   view=route
   if(!dialog.open){lastLink=document.activeElement;dialog.showModal()}
+  if(type==='find'){
+    const selected=$$('.result').find(a=>a.hash===searchLink)
+    ;(selected||$('dialog input')).focus({preventScroll:true})
+  }
   content.scrollTop=offset
+  if(type==='guide'&&/^[1-9]\d?$/.test(part)){
+    const section=content.querySelectorAll('h3')[Number(part)-1]
+    if(section){
+      section.classList.add('matched')
+      content.scrollTop+=section.getBoundingClientRect().top-content.getBoundingClientRect().top-18
+    }
+  }
   return true
 }
 function showMenu(open){
@@ -170,7 +346,7 @@ menu.onclick=()=>showMenu(menu.getAttribute('aria-expanded')!=='true')
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#links').classList.contains('open')){showMenu(false);menu.focus()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!dialog.open){
-    e.preventDefault();$('#mods').scrollIntoView();search.focus({preventScroll:true})
+    e.preventDefault();$('#find').click()
   }
 })
 function route(){
@@ -182,9 +358,11 @@ function route(){
     dialog.close()
     if(lastLink?.isConnected)lastLink.focus({preventScroll:true})
   }
+  const finding=view==='find'
   view=''
+  searchLink=''
   modalOrigin=null
-  if(path==='mods'&&!returning){
+  if(path==='mods'&&(!returning||finding)){
     const params=new URLSearchParams(q)
     category=['packs','client'].includes(params.get('type'))?params.get('type'):'server'
     search.value=(params.get('q')||'').slice(0,100)
@@ -193,9 +371,10 @@ function route(){
   }
 }
 function close(){
-  if(modalOrigin!=null)history.back()
+  if(view!=='find'&&searchLink&&modalOrigin!=null){history.go(-2);searchLink=''}
+  else if(modalOrigin!=null)history.back()
   else{
-    history.replaceState(null,'','#'+(view.startsWith('player/')?'players':view==='join'?'top':'guide'))
+    history.replaceState(null,'','#'+(view.startsWith('player/')?'players':view.startsWith('update/')?'updates':view==='join'||view==='find'?'top':'guide'))
     route()
     document.querySelector(location.hash)?.scrollIntoView({behavior:'instant'})
   }
@@ -204,9 +383,18 @@ document.addEventListener('click',e=>{
   if(!e.composedPath().includes(menu)&&$('#links').classList.contains('open'))showMenu(false)
   const link=e.target.closest('a')
   if(!link||!link.hash||e.metaKey||e.ctrlKey||e.shiftKey)return
-  if(/^#(guide\/|player\/|join)/.test(link.hash)){
-    if(dialog.open){e.preventDefault();history.replaceState(null,'',link.hash);route()}
-    else modalOrigin=location.hash
+  if(/^#(guide\/|player\/|update\/|find|join)/.test(link.hash)){
+    if(dialog.open&&view==='find'){
+      searchOffset=$('#results').scrollTop
+      searchLink=link.hash
+    }else if(dialog.open){
+      e.preventDefault()
+      history.replaceState(null,'',link.hash)
+      route()
+    }else{
+      if(link.hash==='#find'){searchTerm='';searchOffset=0;searchLink=''}
+      modalOrigin=location.hash
+    }
   }
 })
 $('#close').onclick=close
@@ -215,7 +403,7 @@ dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();
 window.addEventListener('hashchange',route)
 const links=$$('nav a')
 function track(){
-  const current=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2?$('#updates'):$$('.block').filter(s=>s.getBoundingClientRect().top<=145).at(-1)
+  const current=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2?$('#mods'):$$('.block').filter(s=>s.getBoundingClientRect().top<=145).at(-1)
   for(const a of links)if(a.hash==='#'+current?.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')
 }
 window.addEventListener('scroll',track,{passive:true})
@@ -234,48 +422,57 @@ function repaint(next){
   data=next
   renderStatus()
   if(changed)catalogView()
-  return changed
+  if(view==='find'&&!$('.result:focus'))findResults()
 }
-async function refresh(force=false){
+function ingestJournal(items){
+  if(!Array.isArray(items))throw Error()
+  showJournal(items)
+  remember('journal',items)
+}
+function journalStatus(){
+  $('#journal-status').textContent=journalError?'Последняя сохранённая версия журнала':checkedAt?'Проверено в '+local(checkedAt).split(', ').at(-1)+' мск':''
+}
+async function refresh(){
   if(pending)return
   pending=true
   try{
-    const next=await get('world')
-    if(!valid(next)||data&&next.at<data.at)throw Error()
-    failed=false
-    const changed=repaint(next)
-    remember('world',next)
-    if(changed||force||!saved('changes')){
-      try{
-        const updates=await get('changes')
-        if(Array.isArray(updates)){showChanges(updates);remember('changes',updates)}
-      }catch{}
-    }
-  }catch{
-    failed=true
-    try{
-      const cached=await fetch('last.json',{signal:AbortSignal.timeout(4500)}).then(r=>r.json())
-      if(valid(cached.world)&&(!data||cached.world.at>data.at)){
+    const [stats,news]=await Promise.allSettled([get('world').then(next=>{
+      if(!valid(next)||data&&next.at<data.at)throw Error()
+      repaint(next)
+      remember('world',next)
+    }),get('journal').then(items=>{ingestJournal(items);checkedAt=Date.now();journalError=false;journalStatus()})])
+    failed=stats.status==='rejected'
+    journalError=news.status==='rejected'
+    if(failed||journalError)try{
+      const cached=await fetch('last.json',{signal:AbortSignal.timeout(4500),cache:'no-store'}).then(r=>r.json())
+      if(failed&&valid(cached.world)&&(!data||cached.world.at>data.at)){
         repaint(cached.world)
         remember('world',cached.world)
-        if(Array.isArray(cached.changes))showChanges(cached.changes)
       }
+      if(journalError&&cached.journal?.[0]?.ts>(saved('journal')?.[0]?.ts||0))ingestJournal(cached.journal)
     }catch{}
     if(!data){
       $('#board').innerHTML='<div class="empty">Не удалось получить статистику. Попробуем снова через минуту.<button id="retry">Повторить сейчас</button></div>'
-      $('#retry').onclick=()=>refresh(true)
-      if(view.startsWith('player/'))showDialog(view)
-    }else renderStatus()
-  }finally{pending=false}
+      $('#retry').onclick=refresh
+    }else if(failed)renderStatus()
+    journalStatus()
+  }finally{
+    pending=false
+    if(view.startsWith('update/')&&!articles.some(n=>linkFor(n)==='#'+view)||view.startsWith('player/')&&!data)showDialog(view)
+  }
 }
-const old=saved('world'), edits=saved('changes')
-if(valid(old))repaint(old)
+let initial={}
+try{initial=JSON.parse($('#initial').content.textContent)}catch{}
+const old=[saved('world'),initial.world].filter(valid).sort((a,b)=>b.at-a.at)[0]
+if(old)repaint(old)
 else catalogView()
-if(Array.isArray(edits))showChanges(edits)
+const first=[saved('journal'),initial.journal].filter(Array.isArray).sort((a,b)=>(b[0]?.ts||0)-(a[0]?.ts||0))[0]
+showJournal(first)
+journalStatus()
+refresh()
 route()
 track()
 setTimeout(()=>{if(!data&&!failed)$('#board').innerHTML='<div class="empty">Загружаем статистику…</div>'},500)
-refresh(true)
-setInterval(()=>refresh(),60000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)})
-window.addEventListener('online',()=>refresh(true))
+setInterval(refresh,60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+window.addEventListener('online',refresh)
