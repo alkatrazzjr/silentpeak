@@ -98,6 +98,24 @@ test('Каталог достижений, частичные условия и 
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog')).not.toBeVisible()
 })
+test('Рецепты шеф-повара и поиск достижений рюкзака',async({page})=>{
+  const atlas=['farmersdelight:main/master_chef','travelersbackpack:standard']
+  const profile={...base,book:{0:[1,8]}}
+  await page.route('**/world',r=>r.fulfill({json:{...world,atlas,players:[profile]}}))
+  await page.goto('/#player/Example_1/achievements')
+  const search=page.locator('.book input')
+  await search.fill('рюкзак')
+  await expect(page.locator('.award')).toHaveCount(1)
+  await expect(page.locator('[data-award="1"] .game-item')).toBeVisible()
+  await search.fill('шеф')
+  await page.locator('[data-award="0"]').click()
+  await expect(page.locator('.conditions li')).toHaveCount(27)
+  await expect(page.locator('.conditions .met')).toHaveCount(2)
+  await page.locator('.missing').click()
+  await expect(page.locator('.conditions li')).toHaveCount(25)
+  await expect(page.locator('.conditions')).toContainText('Рататуй')
+  await check(page,'chef',{fullPage:false})
+})
 test('Вход и восемь глав',async({page})=>{
   await page.goto('/')
   await page.locator('.secondary').click()
