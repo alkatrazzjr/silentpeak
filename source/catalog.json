@@ -253,6 +253,11 @@
       "1.0.0"
     ],
     [
+      "silentpeak_list_clock",
+      "SilentPeak Server Clock",
+      "1.0.0"
+    ],
+    [
       "skinlayers3d",
       "3d-Skin-Layers",
       "1.12.0"
