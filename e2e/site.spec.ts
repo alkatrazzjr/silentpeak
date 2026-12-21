@@ -83,10 +83,13 @@ test('Вход и восемь глав',async({page})=>{
 })
 test('Каталог, поиск и новости',async({page})=>{
   await page.goto('/#mods')
+  await expect(page.locator('.person')).toHaveCount(2)
+  await expect(page.locator('.feature')).toHaveAttribute('href','#update/council')
   const search=page.getByRole('searchbox')
   await search.fill('дракон')
   await page.locator('[data-goto=packs]').click()
   await expect(page.locator('.mod')).toHaveCount(1)
+  await page.locator('#catalog').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   await check(page,'search',{fullPage:false})
   await page.reload()
   await expect(search).toHaveValue('дракон')
