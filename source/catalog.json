@@ -114,6 +114,61 @@
       "silentpeak_stats",
       "SilentPeak Stats",
       "1.0.0"
+    ],
+    [
+      "cloth-config",
+      "Cloth Config v26.4",
+      "26.4.173"
+    ],
+    [
+      "desert_dungeon",
+      "Desert Dungeon",
+      "1.0.1+sp26.4.1"
+    ],
+    [
+      "dungeonz",
+      "DungeonZ",
+      "1.4.0+26.4.1.silentpeak"
+    ],
+    [
+      "farmersdelight",
+      "Farmer's Delight",
+      "26.4-3.6.32+refabricated"
+    ],
+    [
+      "forgeconfigapiport",
+      "Forge Config API Port",
+      "26.4.4"
+    ],
+    [
+      "jade",
+      "Jade",
+      "26.4.3+fabric"
+    ],
+    [
+      "orcish_depths",
+      "Orcish Depths",
+      "1.0.1+sp26.4.1"
+    ],
+    [
+      "silentpeak_gear",
+      "SilentPeak Dungeon Gear",
+      "1.0.0+26.4.1"
+    ],
+    [
+      "silentpeak_orcs",
+      "SilentPeak Orcs",
+      "1.0.0+26.4.1"
+    ],
+    [
+      "travelersbackpack",
+      "Traveler's Backpack",
+      "11.5.3"
+    ],
+    [
+      "trinkets_updated",
+      "Trinkets Updated",
+      "4.3.1+26.4"
     ]
   ],
   "client": [
@@ -276,6 +331,81 @@
       "sodium",
       "Sodium",
       "0.9.4+mc26.4"
+    ],
+    [
+      "architectury",
+      "Architectury",
+      "23.3.4"
+    ],
+    [
+      "desert_dungeon",
+      "Desert Dungeon",
+      "1.0.1+sp26.4.1"
+    ],
+    [
+      "dungeonz",
+      "DungeonZ",
+      "1.4.0+26.4.1.silentpeak"
+    ],
+    [
+      "farmersdelight",
+      "Farmer's Delight",
+      "26.4-3.6.32+refabricated"
+    ],
+    [
+      "forgeconfigapiport",
+      "Forge Config API Port",
+      "26.4.4"
+    ],
+    [
+      "jade",
+      "Jade",
+      "26.4.3+fabric"
+    ],
+    [
+      "mousetweaks",
+      "Mouse Tweaks",
+      "2.32"
+    ],
+    [
+      "orcish_depths",
+      "Orcish Depths",
+      "1.0.1+sp26.4.1"
+    ],
+    [
+      "roughlyenoughitems",
+      "Roughly Enough Items",
+      "26.4.827"
+    ],
+    [
+      "silentpeak_market_view",
+      "SilentPeak Market View",
+      "1.0.0"
+    ],
+    [
+      "silentpeak_orcs",
+      "SilentPeak Orcs",
+      "1.0.0+26.4.1"
+    ],
+    [
+      "sound_physics_remastered",
+      "Sound Physics Remastered",
+      "1.5.5+26.4.1"
+    ],
+    [
+      "travelersbackpack",
+      "Traveler's Backpack",
+      "11.5.3"
+    ],
+    [
+      "trinkets_updated",
+      "Trinkets Updated",
+      "4.3.1+26.4"
+    ],
+    [
+      "xaeroworldmap",
+      "Xaero's World Map",
+      "1.47.5"
     ]
   ],
   "packs": [

@@ -148,7 +148,7 @@ function catalogView(){
     btn.setAttribute('aria-pressed',String(name===category))
     btn.querySelector('span').textContent=match(sets[name]).length
   }
-  $('#hint').textContent={server:'Установлены на сервере. Встроенные библиотеки отдельно не считаются.',packs:'Отдельные наборы данных активного мира. Встроенные наборы уже входят в игру и моды.',client:'Дополнения из профиля SilentPeak для компьютера. Для входа на сервер они не нужны.'}[category]
+  $('#hint').textContent={server:'Установлены на сервере. Встроенные библиотеки отдельно не считаются.',packs:'Отдельные наборы данных активного мира. Встроенные наборы уже входят в игру и моды.',client:'Моды профиля SilentPeak. Для входа нужны общие моды. Шейдеры можно отключить.'}[category]
   const hi=s=>{
     const i=normalize(s).indexOf(q)
     return !q||i<0?pretty(s):pretty(s.slice(0,i))+'<mark>'+escape(s.slice(i,i+q.length))+'</mark>'+pretty(s.slice(i+q.length))
